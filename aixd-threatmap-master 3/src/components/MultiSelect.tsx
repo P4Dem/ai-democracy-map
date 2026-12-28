@@ -45,10 +45,12 @@ export const MultiSelect = ({
   const openDropdown = () => {
     if (triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
+      // w-72 is 18rem. Shift left where that would run off a narrow screen.
+      const width = 18 * parseFloat(getComputedStyle(document.documentElement).fontSize);
       setDropdownStyle({
         position: "fixed",
         top: rect.bottom + 4,
-        left: rect.left,
+        left: Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - width - 8)),
         zIndex: 9999,
       });
     }

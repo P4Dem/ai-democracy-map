@@ -40,6 +40,9 @@ export const FilterBar = ({
   isSticky = false,
 }: FilterBarProps) => {
   const [searchInput, setSearchInput] = useState(filters.search);
+  // Phones only: the filter buttons take three rows there, and the bar is
+  // sticky, so they stay folded away until asked for.
+  const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setFilter("search", searchInput), 300);
@@ -134,6 +137,7 @@ export const FilterBar = ({
 
   return (
     <div
+      data-filter-bar
       className={[
         "sticky top-0 z-10 mb-0 bg-card px-4 pb-3 pt-3 [transition:box-shadow_150ms_ease-out,border-radius_200ms_ease-out]",
         isSticky
@@ -142,74 +146,95 @@ export const FilterBar = ({
       ].join(" ")}
     >
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative w-72">
+        <div className="relative min-w-0 flex-1 md:w-72 md:flex-none">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search threats, mitigations..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="h-9 pl-9"
+            // 16px while typing: iOS zooms the page into smaller fields
+            className="h-9 pl-9 text-[16px] text-ellipsis placeholder:text-[13.5px] md:placeholder:text-sm"
           />
         </div>
 
-        <MultiSelect
-          label="Type of effect"
-          options={[
-            { value: "threat-solution", label: "Threat + Mitigation pairing" },
-            { value: "threat", label: "Threat" },
-            { value: "independent-opportunity", label: "Independent opportunity" },
-          ]}
-          selected={filters.type}
-          onChange={(v) => setFilter("type", v as FilterState["type"])}
-        />
-
-        <MultiSelect
-          label="Democracy aspects"
-          options={aspectOptions}
-          selected={filters.aspect}
-          onChange={(v) => setFilter("aspect", v)}
-        />
-
-        <MultiSelect
-          label="Harm mechanism"
-          options={harmOptions}
-          selected={filters.harm}
-          onChange={(v) => setFilter("harm", v)}
-        />
-
-        <MultiSelect
-          label="Pro-dem activity"
-          options={benefitOptions}
-          selected={filters.benefit}
-          onChange={(v) => setFilter("benefit", v)}
-        />
-
-        {/* Source last – mirrors the table's final column */}
-        <MultiSelect
-          label="Source"
-          options={sourceOptions}
-          selected={filters.source}
-          onChange={(v) => setFilter("source", v)}
-        />
-
-        {activeFilterCount > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-9 text-xs"
-            onClick={resetFilters}
-          >
-            Clear all
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1 md:hidden"
+          aria-expanded={showFilters}
+          onClick={() => setShowFilters((v) => !v)}
+        >
+          Filters
+          {activeFilterCount > 0 && (
             <Badge variant="secondary" className="ml-1 h-4 px-1 text-[10px]">
               {activeFilterCount}
             </Badge>
-          </Button>
-        )}
+          )}
+        </Button>
 
-        <div className="ml-auto">
-          <Button variant="outline" size="sm" className="h-9" onClick={onExport}>
-            ↓ Export CSV
-          </Button>
+        {/* `contents` keeps the buttons in the row above, as if unwrapped */}
+        <div className={showFilters ? "contents" : "hidden md:contents"}>
+          {/* Phones: start on a new line, so the search field keeps its width */}
+          <div aria-hidden className="basis-full md:hidden" />
+          <MultiSelect
+            label="Type of effect"
+            options={[
+              { value: "threat-solution", label: "Threat + Mitigation pairing" },
+              { value: "threat", label: "Threat" },
+              { value: "independent-opportunity", label: "Independent opportunity" },
+            ]}
+            selected={filters.type}
+            onChange={(v) => setFilter("type", v as FilterState["type"])}
+          />
+
+          <MultiSelect
+            label="Democracy aspects"
+            options={aspectOptions}
+            selected={filters.aspect}
+            onChange={(v) => setFilter("aspect", v)}
+          />
+
+          <MultiSelect
+            label="Harm mechanism"
+            options={harmOptions}
+            selected={filters.harm}
+            onChange={(v) => setFilter("harm", v)}
+          />
+
+          <MultiSelect
+            label="Pro-dem activity"
+            options={benefitOptions}
+            selected={filters.benefit}
+            onChange={(v) => setFilter("benefit", v)}
+          />
+
+          {/* Source last – mirrors the table's final column */}
+          <MultiSelect
+            label="Source"
+            options={sourceOptions}
+            selected={filters.source}
+            onChange={(v) => setFilter("source", v)}
+          />
+
+          {activeFilterCount > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 text-xs"
+              onClick={resetFilters}
+            >
+              Clear all
+              <Badge variant="secondary" className="ml-1 h-4 px-1 text-[10px]">
+                {activeFilterCount}
+              </Badge>
+            </Button>
+          )}
+
+          <div className="ml-auto">
+            <Button variant="outline" size="sm" className="h-9" onClick={onExport}>
+              ↓ Export CSV
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -218,7 +243,10 @@ export const FilterBar = ({
           {pills.map((pill) => (
             <span
               key={pill.key}
-              className="inline-flex h-6 items-center gap-1.5 rounded-full bg-primary/8 px-3 text-xs text-foreground"
+              // The phone list has its own type switch, which already shows this
+              className={`h-6 items-center gap-1.5 rounded-full bg-primary/8 px-3 text-xs text-foreground ${
+                pill.key.startsWith("type:") ? "hidden md:inline-flex" : "inline-flex"
+              }`}
             >
               {pill.label}
               <button
