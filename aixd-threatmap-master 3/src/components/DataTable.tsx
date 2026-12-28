@@ -7,6 +7,7 @@ import {
   getCoreRowModel,
   getSortedRowModel,
   getExpandedRowModel,
+  getFacetedRowModel,
   getFilteredRowModel,
   flexRender,
   type ColumnDef,
@@ -25,6 +26,7 @@ import { TypeBadge } from "@/components/TypeBadge";
 import { AspectChips } from "@/components/AspectChips";
 import { CodeChips } from "@/components/CodeChips";
 import { ExpandedRow } from "@/components/ExpandedRow";
+import { PhoneEntryList } from "@/components/PhoneEntryList";
 import {
   Popover,
   PopoverContent,
@@ -33,6 +35,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useIsPhone } from "@/hooks/useIsPhone";
 import type { Item, ItemType, AspectMap, HarmTaxonomy, BenefitTaxonomy } from "@/lib/types";
 import { benefitClusterOf, BENEFIT_CLUSTER_COLORS, tierOf } from "@/lib/codes";
 import { TIER_COLORS } from "@/lib/tiers";
@@ -95,6 +98,50 @@ const ColumnHeader = ({ columnId }: { columnId: string }) => {
     </div>
   );
 };
+
+const NoResults = () => (
+  <div className="flex flex-col items-center gap-3 py-8">
+    <svg
+      width="48"
+      height="48"
+      viewBox="0 0 48 48"
+      fill="none"
+      className="text-muted-foreground/30"
+    >
+      <circle
+        cx="22"
+        cy="22"
+        r="14"
+        stroke="currentColor"
+        strokeWidth="2.5"
+      />
+      <path
+        d="M32 32l8 8"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M18 22h8M22 18v8"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+    <div>
+      <p className="text-base font-medium text-muted-foreground">
+        No results found
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground/60">
+        Try adjusting your filters or search terms
+      </p>
+    </div>
+  </div>
+);
+
+// Height of the filter bar, which sticks to the top while the entries scroll.
+const filterBarHeight = () =>
+  document.querySelector<HTMLElement>("[data-filter-bar]")?.offsetHeight ?? 0;
 
 const INITIAL_BATCH = 40;
 const BATCH_SIZE = 25;
@@ -175,6 +222,10 @@ type DataTableProps = {
   columnFilters: ColumnFiltersState;
   onFilteredRowsChange?: (rows: Item[]) => void;
   scrollTargetRef?: React.RefObject<HTMLElement | null>;
+  // Phone view only: picking a topic or a type, and going back to the topics
+  onSelectAspect: (code: string) => void;
+  onSelectTypes: (types: ItemType[]) => void;
+  onResetFilters: () => void;
 };
 
 type GroupInfo = {
@@ -216,7 +267,11 @@ export const DataTable = ({
   columnFilters,
   onFilteredRowsChange,
   scrollTargetRef,
+  onSelectAspect,
+  onSelectTypes,
+  onResetFilters,
 }: DataTableProps) => {
+  const isPhone = useIsPhone();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [expanded, setExpanded] = useState<ExpandedState>({});
 
@@ -422,6 +477,7 @@ export const DataTable = ({
     getSortedRowModel: getSortedRowModel(),
     getExpandedRowModel: getExpandedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    getFacetedRowModel: getFacetedRowModel(),
     globalFilterFn: (row, _columnId, filterValue: string) => {
       if (!filterValue) return true;
       const search = filterValue.toLowerCase();
@@ -451,19 +507,27 @@ export const DataTable = ({
     setVisibleCount(INITIAL_BATCH);
   }, [totalRows]);
 
+  const scrollToTop = useCallback(() => {
+    if (!scrollTargetRef?.current) return;
+    const top =
+      scrollTargetRef.current.getBoundingClientRect().top +
+      window.scrollY -
+      // The phone list has its heading at the top, so it has to clear the bar
+      (isPhone ? filterBarHeight() : 10);
+    window.scrollTo({ top, behavior: "smooth" });
+  }, [scrollTargetRef, isPhone]);
+  // Read through a ref, so rotating the screen doesn't trigger the scroll below
+  const scrollToTopRef = useRef(scrollToTop);
+  scrollToTopRef.current = scrollToTop;
+
   const filterScrollInit = useRef(false);
   useEffect(() => {
     if (!filterScrollInit.current) {
       filterScrollInit.current = true;
       return;
     }
-    if (!scrollTargetRef?.current) return;
-    const top =
-      scrollTargetRef.current.getBoundingClientRect().top +
-      window.scrollY -
-      10;
-    window.scrollTo({ top, behavior: "smooth" });
-  }, [globalFilter, columnFilters, scrollTargetRef]);
+    scrollToTopRef.current();
+  }, [globalFilter, columnFilters]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -477,7 +541,7 @@ export const DataTable = ({
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [visibleCount, totalRows]);
+  }, [visibleCount, totalRows, isPhone]);
 
   const cellBg: Record<string, string> = {
     aspects: ASPECTS_COL_BG,
@@ -486,6 +550,28 @@ export const DataTable = ({
     solution: GROUP_BENEFIT_BG,
     benefit: GROUP_BENEFIT_BG,
   };
+
+  if (isPhone) {
+    return (
+      <PhoneEntryList
+        items={items}
+        rows={filteredRows}
+        aspects={aspects}
+        harmTaxonomy={harmTaxonomy}
+        benefitTaxonomy={benefitTaxonomy}
+        isFiltered={!!globalFilter || columnFilters.length > 0}
+        activeAspects={[...activeAspectCodes]}
+        rowsOfAnyType={table.getColumn("type")?.getFacetedRowModel().rows ?? filteredRows}
+        activeTypes={(columnFilters.find((f) => f.id === "type")?.value as string[]) ?? []}
+        onSelectAspect={onSelectAspect}
+        onSelectTypes={onSelectTypes}
+        onResetFilters={onResetFilters}
+        onScrollToTop={scrollToTop}
+        stickyOffset={filterBarHeight}
+        noResults={<NoResults />}
+      />
+    );
+  }
 
   return (
     <div className="space-y-3">
@@ -526,43 +612,7 @@ export const DataTable = ({
             {visibleRows.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={columns.length} className="h-64 text-center">
-                  <div className="flex flex-col items-center gap-3 py-8">
-                    <svg
-                      width="48"
-                      height="48"
-                      viewBox="0 0 48 48"
-                      fill="none"
-                      className="text-muted-foreground/30"
-                    >
-                      <circle
-                        cx="22"
-                        cy="22"
-                        r="14"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                      />
-                      <path
-                        d="M32 32l8 8"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                      />
-                      <path
-                        d="M18 22h8M22 18v8"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    <div>
-                      <p className="text-base font-medium text-muted-foreground">
-                        No results found
-                      </p>
-                      <p className="mt-1 text-sm text-muted-foreground/60">
-                        Try adjusting your filters or search terms
-                      </p>
-                    </div>
-                  </div>
+                  <NoResults />
                 </TableCell>
               </TableRow>
             ) : (

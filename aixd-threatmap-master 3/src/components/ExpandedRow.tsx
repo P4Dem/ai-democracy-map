@@ -112,7 +112,7 @@ export const ExpandedRow = ({ item, aspects, harmTaxonomy, benefitTaxonomy }: Ex
 
   return (
     <div
-      className="space-y-5 px-6 py-5 text-sm"
+      className="space-y-5 px-4 py-5 text-sm md:px-6"
       onClick={(e) => e.stopPropagation()}
     >
       {/* This panel is the single place that shows full text – the row itself
