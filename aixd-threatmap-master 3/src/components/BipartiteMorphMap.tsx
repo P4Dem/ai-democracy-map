@@ -312,7 +312,7 @@ export const BipartiteMorphMap = ({
         {/* The zoom controls sit outside the scroller, so they stay in view when
             the diagram is scrolled sideways on a narrow screen. */}
         <div className="relative" style={{ minHeight: VIEW_H }}>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto pointer-coarse:overscroll-x-contain">
             <svg
               width="100%"
               height={VIEW_H}

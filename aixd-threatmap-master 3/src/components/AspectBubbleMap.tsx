@@ -335,7 +335,7 @@ export const AspectBubbleMap = ({ items, aspects, onFilterTable }: AspectBubbleM
           }
         }}
       >
-        <div className="overflow-x-auto" style={{ height: svgH }}>
+        <div className="overflow-x-auto pointer-coarse:overscroll-x-contain" style={{ height: svgH }}>
           <svg
             width="100%"
             height={svgH}
