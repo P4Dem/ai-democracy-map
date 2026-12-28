@@ -15,11 +15,11 @@ const SkeletonStatTile = ({ className = "" }: { className?: string }) => (
 );
 
 const SkeletonDataOverview = () => (
-  <div className="grid shrink-0 grid-cols-[1fr_1fr_0.85fr] grid-rows-2 gap-1.5 sm:w-85">
-    <SkeletonStatTile className="col-start-1 row-span-2 row-start-1" />
-    <SkeletonStatTile className="col-start-2 row-span-2 row-start-1" />
-    <SkeletonStatTile className="col-start-3 row-start-1" />
-    <SkeletonStatTile className="col-start-3 row-start-2" />
+  <div className="grid shrink-0 grid-cols-2 gap-1.5 lg:w-85 lg:grid-cols-[1fr_1fr_0.85fr] lg:grid-rows-2">
+    <SkeletonStatTile className="lg:col-start-1 lg:row-span-2 lg:row-start-1" />
+    <SkeletonStatTile className="lg:col-start-2 lg:row-span-2 lg:row-start-1" />
+    <SkeletonStatTile className="lg:col-start-3 lg:row-start-1" />
+    <SkeletonStatTile className="lg:col-start-3 lg:row-start-2" />
   </div>
 );
 
@@ -55,7 +55,7 @@ export const SkeletonIntroSection = () => (
     </div>
 
     {/* ── Data overview box: stat tiles (left) + intro copy (right) ── */}
-    <div className="flex flex-col gap-6 rounded-lg border border-border bg-card p-6 sm:flex-row sm:items-center sm:gap-10 sm:p-8">
+    <div className="flex flex-col gap-6 rounded-lg border border-border bg-card p-6 sm:p-8 lg:flex-row lg:items-center lg:gap-10">
       <SkeletonDataOverview />
       <div className="flex flex-1 flex-col gap-4">
         <div className="space-y-2">
