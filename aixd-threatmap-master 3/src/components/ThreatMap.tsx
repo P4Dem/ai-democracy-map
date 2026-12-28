@@ -339,6 +339,9 @@ export const ThreatMap = () => {
                     tableRef.current = rows;
                   }}
                   scrollTargetRef={cardRef}
+                  onSelectAspect={(code) => setFilter("aspect", [code])}
+                  onSelectTypes={(types) => setFilter("type", types)}
+                  onResetFilters={resetFilters}
                 />
               </CardContent>
             </Card>
