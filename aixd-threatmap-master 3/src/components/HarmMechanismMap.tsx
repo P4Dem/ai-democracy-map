@@ -318,7 +318,7 @@ export const HarmMechanismMap = ({
 
   return (
     <VizPanelCard id="viz-harm-mechanism-map" title={title} highlights={["mechanisms", "harming democracy"]} note={note}>
-      <div ref={wrapRef} className="relative mt-2 overflow-x-auto" style={{ minHeight: svgH }} onClick={resetViz}>
+      <div ref={wrapRef} className="relative mt-2 overflow-x-auto pointer-coarse:overscroll-x-contain" style={{ minHeight: svgH }} onClick={resetViz}>
         <svg
           width={layoutWidth}
           height={svgH}

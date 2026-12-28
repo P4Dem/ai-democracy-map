@@ -25,11 +25,11 @@ export const MapCarousel = ({
   // the tallest one, which strands the pagination dots and footer far below
   // a shorter panel's real content. Instead we measure the panel that's
   // ACTUALLY visible (visibleIndex, not the click-intent index) and size the
-  // scroller to just that. Sizing off click-intent instead left a window –
-  // during the ~300-500ms smooth-scroll, or on a second click fired before
-  // the first scroll finished – where the container had already resized to
-  // the target panel's height while the screen still showed the shorter
-  // panel mid-transition: a block of dead white space under the visible
+  // wrapper around the scroller to just that. Sizing off click-intent instead
+  // left a window – during the ~300-500ms smooth-scroll, or on a second click
+  // fired before the first scroll finished – where the container had already
+  // resized to the target panel's height while the screen still showed the
+  // shorter panel mid-transition: a block of dead white space under the visible
   // content until the scroll caught up.
   const [height, setHeight] = useState<number | undefined>(undefined);
   // Arrows are anchored OUTSIDE the height-changing slide track (which is
@@ -99,17 +99,24 @@ export const MapCarousel = ({
 
   return (
     <div className="relative">
-      <div className="mx-10 rounded-[20px] border border-border bg-card">
-        <div className="relative">
+      <div className="rounded-[20px] sm:mx-10 border border-border bg-card">
+        {/* This wrapper is sized to the visible panel and clips the rest. The
+            scroller inside always keeps the height of the tallest panel: if it
+            changed height during a swipe, a phone could lose the snap position
+            and stop off-center, and taller neighbours would give it room to
+            scroll vertically and swallow swipes meant for the page. */}
+        <div className="relative overflow-clip" style={{ height: height ? `${height}px` : undefined }}>
+          {/* The charts inside set pointer-coarse:overscroll-x-contain, so on
+              touch screens a swipe on a chart never turns into a change of panel
+              at the chart's edge. */}
           <div
             ref={scrollerRef}
             onScroll={onScroll}
-            className="p4d-hide-scrollbar flex overflow-x-auto"
+            className="p4d-hide-scrollbar flex overflow-x-auto overflow-y-hidden"
             style={{
               scrollSnapType: "x mandatory",
               WebkitOverflowScrolling: "touch",
               scrollbarWidth: "none",
-              height: height ? `${height}px` : undefined,
             }}
           >
             {panels.map((panel, i) => (
@@ -118,7 +125,7 @@ export const MapCarousel = ({
                 ref={(el) => {
                   panelRefs.current[i] = el;
                 }}
-                className="flex min-w-full flex-col self-start p-5 pb-3 sm:p-6 sm:pb-3"
+                className="flex min-w-full flex-col self-start p-2 pb-3 sm:p-6 sm:pb-3"
                 style={{ scrollSnapAlign: "start" }}
               >
                 {panel}
@@ -127,7 +134,18 @@ export const MapCarousel = ({
           </div>
         </div>
 
+        {/* Phones: the arrows sit in the dots row, so they don't take width from
+            the panel. From sm up they are the overlaid pair further below. */}
         <div className="flex items-center justify-center gap-1.5 pb-4 pt-2">
+          <button
+            aria-label="Previous map"
+            onClick={() => scrollToIndex(index - 1)}
+            disabled={index === 0}
+            className="flex mr-3 size-10 items-center justify-center rounded-full text-base sm:hidden"
+            style={{ background: index === 0 ? "#1a1a1740" : "#1a1a17", color: "#fff" }}
+          >
+            ‹
+          </button>
           {panels.map((_, i) => (
             <button
               key={i}
@@ -142,6 +160,15 @@ export const MapCarousel = ({
               }}
             />
           ))}
+          <button
+            aria-label="Next map"
+            onClick={() => scrollToIndex(index + 1)}
+            disabled={index === count - 1}
+            className="flex ml-3 size-10 items-center justify-center rounded-full text-base sm:hidden"
+            style={{ background: index === count - 1 ? "#1a1a1740" : "#1a1a17", color: "#fff" }}
+          >
+            ›
+          </button>
         </div>
 
         {footer && (
@@ -157,7 +184,7 @@ export const MapCarousel = ({
             aria-label="Previous map"
             onClick={() => scrollToIndex(index - 1)}
             disabled={index === 0}
-            className="absolute z-10 flex size-9 items-center justify-center rounded-full text-base text-background disabled:cursor-default"
+            className="absolute z-10 hidden size-9 items-center justify-center rounded-full text-base text-background disabled:cursor-default sm:flex"
             style={{
               top: arrowCenter,
               left: 0,
@@ -172,7 +199,7 @@ export const MapCarousel = ({
             aria-label="Next map"
             onClick={() => scrollToIndex(index + 1)}
             disabled={index === count - 1}
-            className="absolute z-10 flex size-9 items-center justify-center rounded-full text-base text-background disabled:cursor-default"
+            className="absolute z-10 hidden size-9 items-center justify-center rounded-full text-base text-background disabled:cursor-default sm:flex"
             style={{
               top: arrowCenter,
               right: 0,

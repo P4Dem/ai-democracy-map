@@ -198,7 +198,7 @@ export const ThreatMap = () => {
   return (
     <TooltipProvider>
       {!isEmbedded && (
-        <div className="px-8 lg:px-16">
+        <div className="px-4 sm:px-8 lg:px-16">
           <AnimatePresence mode="popLayout">
             {isLoading ? (
               <motion.div
@@ -223,7 +223,7 @@ export const ThreatMap = () => {
       )}
 
       {!isEmbedded && !isLoading && (
-        <div className="px-8 pt-10 lg:px-16">
+        <div className="px-4 sm:px-8 pt-10 lg:px-16">
           <p className="p4d-underline-hover mb-4 text-[15.5px] font-bold text-foreground">
             Explore findings from our initial literature analysis{" "}
             <span className="font-medium text-foreground/70">
@@ -269,7 +269,7 @@ export const ThreatMap = () => {
           aggressively here than on the live site. */}
       <div
         ref={wrapperRef}
-        className={isEmbedded ? "" : "px-8 lg:px-16"}
+        className={isEmbedded ? "" : "px-4 sm:px-8 lg:px-16"}
       >
         {isLoading ? (
           <Card className={isEmbedded ? "border-0 shadow-none" : ""}>

@@ -293,15 +293,23 @@ export const AspectBubbleMap = ({ items, aspects, onFilterTable }: AspectBubbleM
     [tipH, tipPinned]
   );
 
-  // Center viz on small screens so 4-corner clusters appear balanced
-  // (default scrollLeft 0 shows only TL cluster). Runs on mount + resize.
+  // Pick the starting scroll position on small screens. The clusters sit in two
+  // columns with a gap between them: if the visible window is wide enough to
+  // reach both, center the viz; if not (phones), centering lands on the empty
+  // gap, so start on the left column instead. Runs on mount and when the width
+  // changes – not on height changes, because a phone's address bar collapsing
+  // fires resize and would throw away the reader's scroll position.
   useLayoutEffect(() => {
     const scroller = mapRef.current?.querySelector("div.overflow-x-auto") as HTMLDivElement | null;
     if (!scroller) return;
+    let lastWidth = -1;
     const center = () => {
-      if (scroller.clientWidth < scroller.scrollWidth) {
-        scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
-      }
+      const w = scroller.clientWidth;
+      if (w === lastWidth) return;
+      lastWidth = w;
+      if (w >= scroller.scrollWidth) return;
+      const focusX = w < VIEW_W * 0.58 ? VIEW_W * 0.21 : scroller.scrollWidth / 2;
+      scroller.scrollLeft = focusX - w / 2;
     };
     center();
     const ro = new ResizeObserver(center);
@@ -327,7 +335,7 @@ export const AspectBubbleMap = ({ items, aspects, onFilterTable }: AspectBubbleM
           }
         }}
       >
-        <div className="overflow-x-auto" style={{ height: svgH }}>
+        <div className="overflow-x-auto pointer-coarse:overscroll-x-contain" style={{ height: svgH }}>
           <svg
             width="100%"
             height={svgH}

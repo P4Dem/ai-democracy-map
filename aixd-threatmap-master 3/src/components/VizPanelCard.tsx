@@ -32,11 +32,11 @@ export const VizPanelCard = ({ id, title, highlights, note, noteItalic, actions,
       overflow: "hidden",
     }}
   >
-    <div style={{ padding: "20px 24px 24px" }}>
+    <div className="p-3 sm:px-[24px] sm:pb-[24px] sm:pt-[20px]">
       <div style={{ minHeight: 76 }}>
         <h3
+          className="text-[19px] sm:text-[25px]"
           style={{
-            fontSize: 25,
             fontWeight: 800,
             marginBottom: 4,
             color: "#1a1a17",

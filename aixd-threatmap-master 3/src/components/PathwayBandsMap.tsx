@@ -160,7 +160,7 @@ export const PathwayBandsMap = ({
       note={NOTE}
       noteItalic
     >
-      <div className="relative mt-2 overflow-x-auto" style={{ minHeight: VIEW_H }}>
+      <div className="relative mt-2 overflow-x-auto pointer-coarse:overscroll-x-contain" style={{ minHeight: VIEW_H }}>
         <svg
           width="100%"
           height={VIEW_H}

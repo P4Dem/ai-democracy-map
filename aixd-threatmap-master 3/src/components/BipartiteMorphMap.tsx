@@ -308,23 +308,28 @@ export const BipartiteMorphMap = ({
         )
       }
     >
-      <div className="mt-2 overflow-x-auto">
+      <div className="mt-2">
+        {/* The zoom controls sit outside the scroller, so they stay in view when
+            the diagram is scrolled sideways on a narrow screen. */}
         <div className="relative" style={{ minHeight: VIEW_H }}>
-          <svg
-            width="100%"
-            height={VIEW_H}
-            viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-            style={{ display: "block", minWidth: VIEW_W, cursor: pz.isDragging ? "grabbing" : "grab", touchAction: "none" }}
-            onWheel={pz.onWheel}
-            onMouseDown={pz.onMouseDown}
-            onMouseMove={pz.onMouseMove}
-            onMouseUp={pz.onMouseUp}
-            onMouseLeave={pz.onMouseUp}
-            role="img"
-            aria-label="Which pro-democracy activities are frequently linked to which harm mechanisms? Bipartite diagram; click a box or link to unfold the detail."
-          >
-            <g transform={`translate(${pz.panZoom.x}, ${pz.panZoom.y}) scale(${pz.panZoom.scale})`}>{svgBody}</g>
-          </svg>
+          <div className="overflow-x-auto pointer-coarse:overscroll-x-contain">
+            <svg
+              width="100%"
+              height={VIEW_H}
+              viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+              style={{ display: "block", minWidth: VIEW_W, cursor: pz.isDragging ? "grabbing" : "grab", touchAction: pz.touchAction }}
+              onWheel={pz.onWheel}
+              onPointerDown={pz.onPointerDown}
+              onPointerMove={pz.onPointerMove}
+              onPointerUp={pz.onPointerUp}
+              onPointerLeave={pz.onPointerUp}
+              onPointerCancel={pz.onPointerUp}
+              role="img"
+              aria-label="Which pro-democracy activities are frequently linked to which harm mechanisms? Bipartite diagram; click a box or link to unfold the detail."
+            >
+              <g transform={`translate(${pz.panZoom.x}, ${pz.panZoom.y}) scale(${pz.panZoom.scale})`}>{svgBody}</g>
+            </svg>
+          </div>
 
           <VizZoomControls
             onZoomIn={() => pz.zoomBy(1.25)}

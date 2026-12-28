@@ -208,18 +208,20 @@ const StatTile = ({
   );
 };
 
-// 3-col / 2-row grid: Sources and Entries are equal-size tiles spanning both
-// rows (cols 1–2); Threats/Mitigations stack in the rightmost column (col 3).
+// Below lg the tiles are a plain 2 x 2 grid, because the 3-col layout is wider
+// than a phone or small tablet. From lg up it is a 3-col / 2-row grid: Sources
+// and Entries are equal-size tiles spanning both rows (cols 1–2);
+// Threats/Mitigations stack in the rightmost column (col 3).
 const DataOverview = ({
   stats,
 }: {
   stats: { label: string; value: number; index: number; variant: StatVariant }[];
 }) => (
-  <div className="grid shrink-0 basis-[340px] grid-cols-[1fr_1fr_0.85fr] grid-rows-2 gap-2.5 self-stretch">
-    <StatTile {...stats[0]} className="col-start-1 row-span-2 row-start-1" />
-    <StatTile {...stats[1]} className="col-start-2 row-span-2 row-start-1" />
-    <StatTile {...stats[2]} className="col-start-3 row-start-1" />
-    <StatTile {...stats[3]} className="col-start-3 row-start-2" />
+  <div className="grid shrink-0 grid-cols-2 gap-2.5 self-stretch lg:basis-[340px] lg:grid-cols-[1fr_1fr_0.85fr] lg:grid-rows-2">
+    <StatTile {...stats[0]} className="lg:col-start-1 lg:row-span-2 lg:row-start-1" />
+    <StatTile {...stats[1]} className="lg:col-start-2 lg:row-span-2 lg:row-start-1" />
+    <StatTile {...stats[2]} className="lg:col-start-3 lg:row-start-1" />
+    <StatTile {...stats[3]} className="lg:col-start-3 lg:row-start-2" />
   </div>
 );
 
@@ -245,9 +247,9 @@ export const IntroSection = ({ items, aspects }: IntroSectionProps) => {
       </h1>
 
       {/* ── Data overview: stat tiles (left) + intro copy (right) – bare on ecru ── */}
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-8">
         <DataOverview stats={stats} />
-        <div className="flex flex-1 flex-col gap-4 sm:min-w-[320px]">
+        <div className="flex flex-1 flex-col gap-4 lg:min-w-[320px]">
           <p className="text-base leading-relaxed text-foreground/70">
             The AI–Democracy Map synthesises threats, proposed mitigation strategies, and
             opportunities for AI to improve democracy. The map is intended for anyone seeking an
