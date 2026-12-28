@@ -9,7 +9,7 @@ Filterable, searchable database of AI threats and opportunities to democracy, ma
 
 | Tool | Version | Why |
 |---|---|---|
-| **Node.js** | >= 22.12.0 | Required by Astro 6 (v20 won't work) |
+| **Node.js** | >= 22.12.0 | Required by Astro 7 (v20 won't work) |
 | **Bun** | latest | Package manager + dev server |
 | **Python 3** | any 3.x | Data preprocessing pipeline |
 | **Git** | any | Version control |
@@ -27,13 +27,13 @@ nvm alias default 22
 
 ## Quick start
 
-**Important:** The repo path contains `$Connections` — the dollar sign can break Python's virtual environment. If you need the Python preprocessing pipeline, skip ahead to the [Python venv fix](#python-venv-fix) section first.
+**Important:** If your local path to the repo contains a `$` (for example a parent folder named `Billion$Connections`), the dollar sign can break Python's virtual environment. If that applies to you and you need the Python preprocessing pipeline, skip ahead to the [Python venv fix](#python-venv-fix) section first.
 
 For the frontend only (no data preprocessing):
 
 ```sh
 # 1. Enter the source directory
-cd "aixd-threatmap-master 2"
+cd "aixd-threatmap-master 3"
 
 # 2. Install JS dependencies
 bun install
@@ -48,7 +48,7 @@ Open **http://localhost:4321** in your browser.
 
 ### Python venv fix (if `$` is in your repo path)
 
-The repo path `Billion$Connections/` contains a literal `$` sign. Python's venv writes this into shell scripts, and at runtime `$Connections` is interpreted as a variable expansion, breaking pip, pytest, etc.
+Take a parent folder named `Billion$Connections/`, which contains a literal `$` sign. Python's venv writes this into shell scripts, and at runtime `$Connections` is interpreted as a variable expansion, breaking pip, pytest, etc.
 
 Workaround — create the venv outside the repo:
 
@@ -65,7 +65,7 @@ Alternatively, symlink the repo into a path without a dollar sign:
 
 ```sh
 ln -s "/full/path/to/Billion$Connections/ai-democracy-map" ~/Desktop/ai-democracy-map
-cd ~/Desktop/ai-democracy-map/"aixd-threatmap-master 2"
+cd ~/Desktop/ai-democracy-map/"aixd-threatmap-master 3"
 # Now Python venv works normally
 ```
 
@@ -74,26 +74,29 @@ cd ~/Desktop/ai-democracy-map/"aixd-threatmap-master 2"
 ```sh
 # 1. Node + Bun (from above)
 nvm use 22
-cd "aixd-threatmap-master 2"
+cd "aixd-threatmap-master 3"
 bun install
 
-# 2. Python venv (with dollar-sign workaround)
-# See "Python venv fix" above
+# 2. Python venv (if your path contains a $, see "Python venv fix" above)
+python3 -m venv preprocessing/.venv
+source preprocessing/.venv/bin/activate
+pip install -r preprocessing/requirements.txt
 
 # 3. Verify everything works
 bun run dev                  # Frontend
 bun test                     # TS tests (39)
-pytest preprocessing/tests/  # Python tests (32)
+pytest preprocessing/tests/  # Python tests (40; 4 need the source workbooks, see Data pipeline)
 bun run build                # Production build
 ```
 
 ## Stack
 
-- **Framework:** Astro 6 (static)
+- **Framework:** Astro 7 (static)
 - **UI:** React 19, TanStack Table v8, shadcn/ui (Base UI)
+- **Charts and motion:** D3 v7, Motion
 - **Styling:** Tailwind CSS v4, Beatrice font
 - **Hosting:** GitHub Pages (via GitHub Actions)
-- **Data:** CSV → Python → static JSON
+- **Data:** Excel workbooks → Python → static JSON
 
 ## Brand Colors
 
@@ -131,7 +134,7 @@ git push prod dev:main
 
 The GitHub Action auto-detects the repo name and sets the correct base path — no config changes needed between repos.
 
-## CI checks (run on every push and PR)
+## CI checks (run on pushes to `dev` and `main`, and on PRs to `main`)
 
 1. **Type check** — `bun run typecheck` (tsc --noEmit)
 2. **Tests** — `bun test` (39 TypeScript tests)
@@ -141,26 +144,35 @@ All three must pass before deploy. If any fail, the PR shows a red X and deploy 
 
 ## Data pipeline
 
+The sources are two Excel workbooks in `docs/`. They are gitignored, so they are not in this repo; ask P4D for them if you need to regenerate the data. The JSON output is committed, so you can run, build and change the site without them.
+
 ```
-data/raw/mapping.csv + public/data/aspects.json
-  → preprocessing/preprocess.py
-  → public/data/data.json  (committed — static data source)
+docs/20260828_Updated data + new labels + new descriptions.xlsx  (sheet "CODEBOOKS V0.53-ED")
+  → preprocessing/generate_taxonomy.py
+  → public/data/harm_taxonomy.json + public/data/benefit_taxonomy.json
+
+docs/20260914_Updated data (V10.4).xlsx  (sheet "V 10.4 (->MechLeg V0.52)")
+  → preprocessing/preprocess.py  (checks codes against aspects.json)
+  → public/data/data.json
 ```
 
-To regenerate after updating the CSV:
+To regenerate after updating a workbook:
 
 ```sh
 source preprocessing/.venv/bin/activate
-bun run preprocess
+bun run data         # runs taxonomy, then preprocess
 ```
 
-Tests: `pytest preprocessing/tests/`
+File and sheet names are set at the top of each script. Update them there when a new workbook version arrives.
+
+Tests: `pytest preprocessing/tests/`. Without the workbooks, 36 of the 40 tests pass and 4 fail with `FileNotFoundError`.
 
 ## Data model
 
-- **`data/raw/mapping.csv`** — source data. Each row: stable ID, threat (paraphrased + verbatim), mitigation strategy (paraphrased + verbatim), independent opportunity (paraphrased + verbatim), source citation/URL, up to 6 aspect codes.
 - **`public/data/aspects.json`** — P4Democracy codebook. 16 aspect codes across 4 pillars. The authoritative reference; the pipeline warns on unknown codes.
-- **`public/data/data.json`** — preprocessed build artifact, committed for static deployment.
+- **`public/data/data.json`** — the 204 entries, preprocessed and committed for static deployment. Each entry has a stable ID, type, paraphrased and verbatim text, source citation/URL, aspect codes, and harm and pro-democracy activity codes.
+- **`public/data/harm_taxonomy.json`** and **`public/data/benefit_taxonomy.json`** — codebooks for the harm mechanisms and pro-democracy activities, committed.
+- **`data/raw/*.csv`** — earlier CSV versions of the data. No longer read by the pipeline.
 
 ## Commands
 
@@ -169,7 +181,10 @@ Tests: `pytest preprocessing/tests/`
 | `bun run dev` | Dev server at localhost:4321 |
 | `bun run build` | Production build → `dist/` |
 | `bun run preview` | Preview production build locally |
-| `bun run preprocess` | Regenerate data.json from CSV |
+| `bun run data` | Regenerate all data files (`taxonomy`, then `preprocess`) |
+| `bun run taxonomy` | Regenerate the harm and benefit taxonomies from the codebook workbook |
+| `bun run preprocess` | Regenerate data.json from the dataset workbook |
+| `bun run stylecheck` | Visualization style check; run it after changing a chart |
 | `bun run typecheck` | TypeScript type check |
 | `bun run lint` | TypeScript type check (alias) |
 | `bun test` | TypeScript unit tests |
@@ -178,21 +193,24 @@ Tests: `pytest preprocessing/tests/`
 ## Project structure
 
 ```
-data/raw/             source CSV (committed)
+data/raw/             earlier CSV data (no longer used by the pipeline)
 public/data/
   aspects.json        P4Dem codebook (committed)
-  data.json           build-time data source (committed)
+  data.json           the entries shown on the site (committed)
+  *_taxonomy.json     harm and benefit codebooks (committed)
 preprocessing/        Python pipeline + tests
 src/
-  components/         React components (ThreatMap, DataTable, etc.)
+  components/         React components (ThreatMap, DataTable, the four charts, etc.)
   hooks/              useDataLoader, useFilters
-  lib/                types.ts, utils.ts
-  pages/              index.astro (single page)
+  lib/                types, code lookups, chart data and helpers
+  pages/              index.astro (the map), admin.astro (admin console)
   styles/             globals.css (Tailwind + P4D theme)
 ```
 
 ## Architecture
 
-Single page, fully static. React handles all interactivity (filtering, search, infinite scroll). Data fetches at runtime via the `useDataLoader` hook. No server, no database, no admin panel. Data updates go through the CSV → commit → auto-deploy pipeline.
+Fully static. The map is a single page, and React handles all interactivity (charts, filtering, search, infinite scroll). Data fetches at runtime via the `useDataLoader` hook. No server and no database. Data updates go through the workbook → `bun run data` → commit → auto-deploy pipeline.
+
+There is also an admin console at `/admin/`, described in `docs/REVIEW.md` as a demo. It has no backend: it reads and writes files in the repo through the GitHub API, using a token the user enters.
 
 For full design system and component documentation, see `CLAUDE.md`.
