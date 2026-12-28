@@ -99,7 +99,7 @@ export const MapCarousel = ({
 
   return (
     <div className="relative">
-      <div className="mx-10 rounded-[20px] border border-border bg-card">
+      <div className="rounded-[20px] sm:mx-10 border border-border bg-card">
         <div className="relative">
           <div
             ref={scrollerRef}
@@ -118,7 +118,7 @@ export const MapCarousel = ({
                 ref={(el) => {
                   panelRefs.current[i] = el;
                 }}
-                className="flex min-w-full flex-col self-start p-5 pb-3 sm:p-6 sm:pb-3"
+                className="flex min-w-full flex-col self-start p-2 pb-3 sm:p-6 sm:pb-3"
                 style={{ scrollSnapAlign: "start" }}
               >
                 {panel}
@@ -127,7 +127,18 @@ export const MapCarousel = ({
           </div>
         </div>
 
+        {/* Phones: the arrows sit in the dots row, so they don't take width from
+            the panel. From sm up they are the overlaid pair further below. */}
         <div className="flex items-center justify-center gap-1.5 pb-4 pt-2">
+          <button
+            aria-label="Previous map"
+            onClick={() => scrollToIndex(index - 1)}
+            disabled={index === 0}
+            className="flex mr-3 size-10 items-center justify-center rounded-full text-base sm:hidden"
+            style={{ background: index === 0 ? "#1a1a1740" : "#1a1a17", color: "#fff" }}
+          >
+            ‹
+          </button>
           {panels.map((_, i) => (
             <button
               key={i}
@@ -142,6 +153,15 @@ export const MapCarousel = ({
               }}
             />
           ))}
+          <button
+            aria-label="Next map"
+            onClick={() => scrollToIndex(index + 1)}
+            disabled={index === count - 1}
+            className="flex ml-3 size-10 items-center justify-center rounded-full text-base sm:hidden"
+            style={{ background: index === count - 1 ? "#1a1a1740" : "#1a1a17", color: "#fff" }}
+          >
+            ›
+          </button>
         </div>
 
         {footer && (
@@ -157,7 +177,7 @@ export const MapCarousel = ({
             aria-label="Previous map"
             onClick={() => scrollToIndex(index - 1)}
             disabled={index === 0}
-            className="absolute z-10 flex size-9 items-center justify-center rounded-full text-base text-background disabled:cursor-default"
+            className="absolute z-10 hidden size-9 items-center justify-center rounded-full text-base text-background disabled:cursor-default sm:flex"
             style={{
               top: arrowCenter,
               left: 0,
@@ -172,7 +192,7 @@ export const MapCarousel = ({
             aria-label="Next map"
             onClick={() => scrollToIndex(index + 1)}
             disabled={index === count - 1}
-            className="absolute z-10 flex size-9 items-center justify-center rounded-full text-base text-background disabled:cursor-default"
+            className="absolute z-10 hidden size-9 items-center justify-center rounded-full text-base text-background disabled:cursor-default sm:flex"
             style={{
               top: arrowCenter,
               right: 0,
