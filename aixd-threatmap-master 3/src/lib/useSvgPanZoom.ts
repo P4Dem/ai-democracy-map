@@ -13,6 +13,11 @@ export function useSvgPanZoom(minScale = 0.5, maxScale = 4) {
   const movedRef = useRef(false);
   const justDraggedRef = useRef(false);
 
+  // Touch: until the reader zooms in, a finger drag belongs to the browser, so it
+  // scrolls the page or the panel. Once zoomed (or panned), it pans the chart.
+  const isTransformed = panZoom.scale !== 1 || panZoom.x !== 0 || panZoom.y !== 0;
+  const touchAction = isTransformed ? "none" : "manipulation";
+
   const onWheel = useCallback(
     (e: React.WheelEvent<SVGSVGElement>) => {
       e.preventDefault();
@@ -22,16 +27,17 @@ export function useSvgPanZoom(minScale = 0.5, maxScale = 4) {
     [minScale, maxScale]
   );
 
-  const onMouseDown = useCallback(
-    (e: React.MouseEvent<SVGSVGElement>) => {
-      if (e.button !== 0) return;
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent<SVGSVGElement>) => {
+      if (e.button !== 0 || !e.isPrimary) return;
+      if (e.pointerType === "touch" && !isTransformed) return;
       dragRef.current = { x: e.clientX, y: e.clientY, ox: panZoom.x, oy: panZoom.y };
       movedRef.current = false;
     },
-    [panZoom.x, panZoom.y]
+    [panZoom.x, panZoom.y, isTransformed]
   );
 
-  const onMouseMove = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
+  const onPointerMove = useCallback((e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragRef.current) return;
     const dx = e.clientX - dragRef.current.x;
     const dy = e.clientY - dragRef.current.y;
@@ -41,7 +47,7 @@ export function useSvgPanZoom(minScale = 0.5, maxScale = 4) {
     setPanZoom((v) => ({ ...v, x: dragRef.current!.ox + dx, y: dragRef.current!.oy + dy }));
   }, []);
 
-  const onMouseUp = useCallback(() => {
+  const onPointerUp = useCallback(() => {
     if (!dragRef.current) return;
     justDraggedRef.current = movedRef.current;
     dragRef.current = null;
@@ -57,5 +63,5 @@ export function useSvgPanZoom(minScale = 0.5, maxScale = 4) {
   );
   const reset = useCallback(() => setPanZoom({ x: 0, y: 0, scale: 1 }), []);
 
-  return { panZoom, isDragging, onWheel, onMouseDown, onMouseMove, onMouseUp, wasJustDragged, zoomBy, reset };
+  return { panZoom, isDragging, touchAction, onWheel, onPointerDown, onPointerMove, onPointerUp, wasJustDragged, zoomBy, reset };
 }
